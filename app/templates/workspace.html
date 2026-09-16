@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Docura — {{ claim_id or "Workspace" }}</title>
+  <style>
+    :root {
+      --ink: #1b2430;
+      --muted: #5c6b7a;
+      --line: #d7dee6;
+      --paper: #f6f3ee;
+      --card: #ffffff;
+      --accent: #1f4e79;
+      --bot: #eef3f8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      background: var(--paper);
+      color: var(--ink);
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--line);
+      background: var(--card);
+    }
+    header h1 { margin: 0; font-size: 1.1rem; }
+    header .meta { color: var(--muted); font-size: 0.9rem; }
+    header form { margin: 0; }
+    header .actions { display: flex; gap: 8px; align-items: center; }
+    header button, .claim-list a, #send {
+      border: 1px solid var(--line);
+      background: var(--card);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font: inherit;
+      cursor: pointer;
+      color: inherit;
+      text-decoration: none;
+    }
+    #email-claim { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(320px, 1.1fr) minmax(320px, 0.9fr);
+      min-height: 0;
+    }
+    .pane {
+      overflow: auto;
+      padding: 20px;
+      min-height: 0;
+    }
+    .file { border-right: 1px solid var(--line); }
+    .claim-list { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .claim-list a.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    h2 { font-size: 1rem; margin: 22px 0 8px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+    h2:first-child { margin-top: 0; }
+    dl { display: grid; grid-template-columns: 160px 1fr; gap: 6px 12px; margin: 0; }
+    dt { color: var(--muted); }
+    dd { margin: 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    .empty { color: var(--muted); }
+    .chat {
+      display: flex;
+      flex-direction: column;
+      background: #fbfaf7;
+    }
+    #log {
+      flex: 1;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-bottom: 12px;
+    }
+    .msg {
+      max-width: 92%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      line-height: 1.4;
+      white-space: pre-wrap;
+    }
+    .msg.user { align-self: flex-end; background: var(--accent); color: #fff; }
+    .msg.bot { align-self: flex-start; background: var(--bot); }
+    .msg.bot .body { white-space: pre-wrap; }
+    .msg.bot .status { color: var(--muted); font-size: 0.9rem; font-style: italic; }
+    .sources { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+    .rate { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+    .rate button {
+      border: 1px solid var(--line);
+      background: var(--card);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font: inherit;
+      cursor: pointer;
+    }
+    .rate button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .rate .saved { font-size: 0.8rem; color: var(--muted); }
+    .composer { display: flex; gap: 8px; }
+    .composer input {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font: inherit;
+    }
+    #send { background: var(--accent); color: #fff; border-color: var(--accent); }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      .file { border-right: 0; border-bottom: 1px solid var(--line); max-height: 45vh; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Docura claims workspace</h1>
+      <div class="meta">{{ user.display_name }} · {{ user.role }}</div>
+    </div>
+    <div class="actions">
+      {% if claim and user.email %}
+      <button type="button" id="email-claim">Email me this claim</button>
+      {% endif %}
+      <form method="post" action="/logout"><button type="submit">Log out</button></form>
+    </div>
+  </header>
+  <div class="layout">
+    <section class="pane file">
+      {% if claims %}
+      <div class="claim-list">
+        {% for item in claims %}
+          <a class="{{ 'active' if item.claim_id == claim_id else '' }}" href="/?claim_id={{ item.claim_id }}">{{ item.claim_id }}</a>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% if not claim %}
+        <p class="empty">No claims are granted to this account.</p>
+      {% else %}
+        {% set header = claim.detail_fields or claim.table_row %}
+        <h2>Claim file</h2>
+        <dl>
+          <dt>Claim number</dt><dd>{{ header.claim_number }}</dd>
+          <dt>Claimant</dt><dd>{{ header.claimant_name }}</dd>
+          <dt>Status</dt><dd>{{ header.status }}</dd>
+          <dt>Examiner</dt><dd>{{ header.examiner }}</dd>
+          <dt>Policy</dt><dd>{{ header.policy_number }}</dd>
+          <dt>Line / cause</dt><dd>{{ header.line_cause }}</dd>
+          <dt>Date of loss</dt><dd>{{ header.date_of_loss }}</dd>
+          <dt>Date reported</dt><dd>{{ header.date_reported }}</dd>
+          <dt>Telephone</dt><dd>{{ header.telephone }}</dd>
+          <dt>Email</dt><dd>{{ header.email }}</dd>
+          <dt>Address</dt><dd>{{ header.mailing_address }}</dd>
+          <dt>Loss</dt><dd>{{ header.loss_description }}</dd>
+        </dl>
+
+        <h2>Notes</h2>
+        {% if claim.notes %}
+        <table>
+          <thead><tr><th>When</th><th>By</th><th>Narrative</th></tr></thead>
+          <tbody>
+            {% for note in claim.notes %}
+            <tr>
+              <td>{{ note['Entry Date/Time'] }}</td>
+              <td>{{ note['Entered By'] }}</td>
+              <td>{{ note['Narrative'] }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}<p class="empty">No notes.</p>{% endif %}
+
+        <h2>Payments</h2>
+        {% if claim.payments %}
+        <table>
+          <thead><tr><th>Date</th><th>Type</th><th>Payee</th><th>Status</th><th>Amount</th></tr></thead>
+          <tbody>
+            {% for pay in claim.payments %}
+            <tr>
+              <td>{{ pay['Transaction Date'] }}</td>
+              <td>{{ pay['Payment Type'] }}</td>
+              <td>{{ pay['Payee'] }}</td>
+              <td>{{ pay['Status'] }}</td>
+              <td>{{ pay['Amount'] }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}<p class="empty">No payments.</p>{% endif %}
+
+        <h2>Requirements</h2>
+        {% if claim.requirements %}
+        <table>
+          <thead><tr><th>Created</th><th>Due</th><th>Requirement</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for req in claim.requirements %}
+            <tr>
+              <td>{{ req['Created'] }}</td>
+              <td>{{ req['Due Date'] }}</td>
+              <td>{{ req['Requirement'] }}</td>
+              <td>{{ req['Activity Status'] }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}<p class="empty">No requirements.</p>{% endif %}
+
+        <h2>Documents</h2>
+        {% if claim.documents %}
+        <table>
+          <thead><tr><th>Date</th><th>Category</th><th>Image</th><th>Pages</th></tr></thead>
+          <tbody>
+            {% for doc in claim.documents %}
+            <tr>
+              <td>{{ doc['Document Date'] }}</td>
+              <td>{{ doc['Category'] }}</td>
+              <td>{{ doc['Image Name'] }}</td>
+              <td>{{ doc['Pages'] }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}<p class="empty">No documents.</p>{% endif %}
+      {% endif %}
+    </section>
+    <section class="pane chat">
+      <h2>Claim chatbot</h2>
+      <p class="empty">Chat for this claim is saved to your login. Follow-ups stay on this file only.</p>
+      <div id="log"></div>
+      <form class="composer" id="chat-form">
+        <input id="question" name="question" placeholder="Ask about this claim…" {% if not claim %}disabled{% endif %} />
+        <button id="send" type="submit" {% if not claim %}disabled{% endif %}>Send</button>
+      </form>
+    </section>
+  </div>
+  <script>
+    const CLAIM_ID = {{ (claim_id or "") | tojson }};
+    const form = document.getElementById("chat-form");
+    const input = document.getElementById("question");
+    const log = document.getElementById("log");
+    const emailBtn = document.getElementById("email-claim");
+    if (emailBtn) {
+      emailBtn.addEventListener("click", async () => {
+        if (!CLAIM_ID) return;
+        emailBtn.disabled = true;
+        const original = emailBtn.textContent;
+        emailBtn.textContent = "Sending…";
+        try {
+          const res = await fetch("/api/email-claim", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ claim_id: CLAIM_ID }),
+          });
+          const data = await res.json().catch(() => ({}));
+          emailBtn.textContent = res.ok ? "Sent — check your inbox" : (data.detail || "Send failed");
+        } catch (err) {
+          emailBtn.textContent = "Send failed";
+        } finally {
+          setTimeout(() => {
+            emailBtn.disabled = false;
+            emailBtn.textContent = original;
+          }, 4000);
+        }
+      });
+    }
+
+    function addMessage(role, text, sources) {
+      const wrap = document.createElement("div");
+      wrap.className = "msg " + role;
+      const body = document.createElement("div");
+      body.className = "body";
+      body.textContent = text || "";
+      wrap.appendChild(body);
+      if (role === "bot" && sources && sources.length) {
+        const src = document.createElement("div");
+        src.className = "sources";
+        src.textContent = "From the claim file: " + sources
+          .map(s => s.title || s.source)
+          .filter(Boolean)
+          .join("; ");
+        wrap.appendChild(src);
+      }
+      log.appendChild(wrap);
+      log.scrollTop = log.scrollHeight;
+      return { wrap, body };
+    }
+
+    async function loadHistory() {
+      if (!CLAIM_ID) return;
+      const res = await fetch("/api/chat/history?claim_id=" + encodeURIComponent(CLAIM_ID));
+      if (!res.ok) return;
+      const data = await res.json();
+      for (const row of data.messages || []) {
+        const role = row.role === "user" ? "user" : "bot";
+        addMessage(role, row.text || "", row.sources || []);
+      }
+    }
+    loadHistory();
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function typeChars(el, text) {
+      for (const ch of text) {
+        el.textContent += ch;
+        log.scrollTop = log.scrollHeight;
+        await sleep(12);
+      }
+    }
+
+    function addFeedback(wrap, messageId) {
+      if (!messageId) return;
+      const row = document.createElement("div");
+      row.className = "rate";
+      const up = document.createElement("button");
+      up.type = "button";
+      up.textContent = "Helpful";
+      const down = document.createElement("button");
+      down.type = "button";
+      down.textContent = "Not helpful";
+      const note = document.createElement("span");
+      note.className = "saved";
+      async function rate(rating, button) {
+        const res = await fetch("/api/feedback", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message_id: messageId, rating }),
+        });
+        if (!res.ok) return;
+        up.classList.toggle("active", rating === "up");
+        down.classList.toggle("active", rating === "down");
+        up.disabled = true;
+        down.disabled = true;
+        note.textContent = "Saved — I'll use this on the next answer.";
+      }
+      up.addEventListener("click", () => rate("up", up));
+      down.addEventListener("click", () => rate("down", down));
+      row.append(up, down, note);
+      wrap.appendChild(row);
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const question = input.value.trim();
+      if (!question || !CLAIM_ID) return;
+      addMessage("user", question);
+      input.value = "";
+      input.disabled = true;
+      document.getElementById("send").disabled = true;
+
+      const bot = addMessage("bot", "");
+      bot.body.classList.add("status");
+      try {
+        const res = await fetch("/api/chat/stream", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question, claim_id: CLAIM_ID }),
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          bot.body.classList.remove("status");
+          bot.body.textContent = data.detail || "Request failed.";
+          return;
+        }
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let started = false;
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const parts = buffer.split("\n\n");
+          buffer = parts.pop() || "";
+          for (const part of parts) {
+            const line = part.split("\n").find(row => row.startsWith("data: "));
+            if (!line) continue;
+            const eventData = JSON.parse(line.slice(6));
+            if (eventData.type === "status" && eventData.text && !started) {
+              bot.body.textContent = eventData.text;
+            }
+            if (eventData.type === "token" && eventData.text) {
+              if (!started) {
+                started = true;
+                bot.body.classList.remove("status");
+                bot.body.textContent = "";
+              }
+              await typeChars(bot.body, eventData.text);
+            }
+            if (eventData.type === "done") {
+              if (eventData.sources && eventData.sources.length) {
+                const src = document.createElement("div");
+                src.className = "sources";
+                src.textContent = "From the claim file: " + eventData.sources
+                  .map(s => s.title || s.source)
+                  .filter(Boolean)
+                  .join("; ");
+                bot.wrap.appendChild(src);
+              }
+              addFeedback(bot.wrap, eventData.message_id);
+            }
+          }
+        }
+      } catch (err) {
+        bot.body.classList.remove("status");
+        bot.body.textContent = bot.body.textContent || "Request failed.";
+      } finally {
+        input.disabled = false;
+        document.getElementById("send").disabled = !CLAIM_ID;
+        input.focus();
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Docura — Sign in</title>
+  <style>
+    :root {
+      --ink: #1b2430;
+      --muted: #5c6b7a;
+      --line: #d7dee6;
+      --paper: #f4f1ea;
+      --card: #ffffff;
+      --accent: #1f4e79;
+      --danger: #9b2c2c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      background: radial-gradient(1200px 600px at 10% -10%, #e8eef5 0%, var(--paper) 55%);
+      color: var(--ink);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .card {
+      width: min(420px, 100%);
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 32px 28px;
+      box-shadow: 0 16px 40px rgba(27, 36, 48, 0.08);
+    }
+    h1 { margin: 0 0 6px; font-size: 1.6rem; letter-spacing: 0.02em; }
+    p { margin: 0 0 20px; color: var(--muted); font-size: 0.95rem; }
+    label { display: block; font-size: 0.85rem; margin: 12px 0 6px; }
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font: inherit;
+    }
+    button {
+      width: 100%;
+      margin-top: 18px;
+      padding: 11px 14px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--accent);
+      color: white;
+      font: inherit;
+      cursor: pointer;
+    }
+    .error {
+      background: #fde8e8;
+      color: var(--danger);
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+    }
+    .hint { font-size: 0.8rem; color: var(--muted); margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <form class="card" method="post" action="/login">
+    <h1>Docura claims</h1>
+    <p>Sign in to view only the claims you are granted.</p>
+    {% if error %}<div class="error">{{ error }}</div>{% endif %}
+    <label for="username">Username</label>
+    <input id="username" name="username" autocomplete="username" required />
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required />
+    <button type="submit">Log on</button>
+    {% if login_usernames %}
+    <p class="hint">Configured users: {{ login_usernames | join(' · ') }}</p>
+    {% endif %}
+  </form>
+</body>
+</html>
