@@ -1,0 +1,55 @@
+{
+  "claim_id": "NC-2025-1001",
+  "questions": [
+    {
+      "id": "q1_status",
+      "question": "What is the current status of claim NC-2025-1001?",
+      "relevant_chunk_ids": ["nc-2025-1001-header"]
+    },
+    {
+      "id": "q2_address",
+      "question": "What is Elena Torres mailing address and phone number?",
+      "relevant_chunk_ids": ["nc-2025-1001-contact"]
+    },
+    {
+      "id": "q3_loss",
+      "question": "What property was damaged in the kitchen pipe leak?",
+      "relevant_chunk_ids": ["nc-2025-1001-loss", "nc-2025-1001-pdf-0-p4"]
+    },
+    {
+      "id": "q4_indemnity",
+      "question": "How much indemnity was issued to Elena Torres and on what date?",
+      "relevant_chunk_ids": ["nc-2025-1001-payment-2"]
+    },
+    {
+      "id": "q5_mitigation_payee",
+      "question": "Who received the $1250 mitigation payment?",
+      "relevant_chunk_ids": ["nc-2025-1001-payment-1"]
+    },
+    {
+      "id": "q6_requirement",
+      "question": "Is the review mitigation invoice requirement complete?",
+      "relevant_chunk_ids": ["nc-2025-1001-requirement-1"]
+    },
+    {
+      "id": "q7_invoice_total",
+      "question": "What total does the kitchen repair invoice show for cabinets and flooring?",
+      "relevant_chunk_ids": ["nc-2025-1001-pdf-1-p5"]
+    },
+    {
+      "id": "q8_final_note",
+      "question": "What did Marta Ruiz write when the final payment was issued?",
+      "relevant_chunk_ids": ["nc-2025-1001-note-3"]
+    },
+    {
+      "id": "q9_examiner",
+      "question": "Who is the assigned examiner for this claim?",
+      "relevant_chunk_ids": ["nc-2025-1001-header", "nc-2025-1001-loss"]
+    },
+    {
+      "id": "q10_payment_notice",
+      "question": "What does the payment notice PDF say was issued on January 21?",
+      "relevant_chunk_ids": ["nc-2025-1001-pdf-2-p3"]
+    }
+  ]
+}
