@@ -1,0 +1,9 @@
+.env
+debug/
+scraped_claims/
+rag_data/
+logs/
+__pycache__/
+*.pyc
+.venv/
+venv/
